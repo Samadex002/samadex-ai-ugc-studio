@@ -1,131 +1,22 @@
 "use client";
-
-import { useMemo, useRef, useState } from "react";
-import { Aperture, ArrowDown, ArrowUpRight, Check, Clapperboard, Download, ImagePlus, Play, Plus, Sparkles, WandSparkles, X } from "lucide-react";
-
-type Scene = { id: number; title: string; caption: string; duration: number };
-const starterScenes: Scene[] = [
-  { id: 1, title: "The Hook", caption: "Your everyday routine deserves a little upgrade.", duration: 3 },
-  { id: 2, title: "The Product", caption: "Thoughtfully designed. Effortlessly simple.", duration: 4 },
-  { id: 3, title: "The Benefit", caption: "Small details. A noticeably better experience.", duration: 4 },
-  { id: 4, title: "The CTA", caption: "Meet your new favourite. Shop now.", duration: 3 },
-];
-
-export default function Home() {
-  const [productName, setProductName] = useState("The Everyday Essential");
-  const [brandName, setBrandName] = useState("YOUR BRAND");
-  const [tone, setTone] = useState("Lifestyle");
-  const [scenes, setScenes] = useState(starterScenes);
-  const [image, setImage] = useState<string | null>(null);
-  const [playing, setPlaying] = useState(false);
-  const [active, setActive] = useState(0);
-  const [notice, setNotice] = useState("");
-  const fileRef = useRef<HTMLInputElement>(null);
-  const total = useMemo(() => scenes.reduce((sum, scene) => sum + scene.duration, 0), [scenes]);
-
-  function upload(file?: File) {
-    if (!file) return;
-    if (!file.type.startsWith("image/")) { setNotice("Please choose an image file."); return; }
-    const reader = new FileReader();
-    reader.onload = () => setImage(String(reader.result));
-    reader.readAsDataURL(file);
-    setNotice("Product image added to your canvas.");
-  }
-  function updateScene(id: number, key: "title" | "caption", value: string) {
-    setScenes(items => items.map(item => item.id === id ? { ...item, [key]: value } : item));
-  }
-  function addScene() {
-    setScenes(items => [...items, { id: Date.now(), title: "New scene", caption: "Add your message here.", duration: 3 }]);
-  }
-  function exportVideo() {
-    const canvas = document.createElement("canvas");
-    canvas.width = 1080; canvas.height = 1920;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-    const stream = canvas.captureStream(30);
-    const mime = MediaRecorder.isTypeSupported("video/webm;codecs=vp9") ? "video/webm;codecs=vp9" : "video/webm";
-    const recorder = new MediaRecorder(stream, { mimeType: mime });
-    const chunks: BlobPart[] = [];
-    recorder.ondataavailable = event => { if (event.data.size) chunks.push(event.data); };
-    recorder.onstop = () => {
-      const url = URL.createObjectURL(new Blob(chunks, { type: mime }));
-      const link = document.createElement("a"); link.href = url; link.download = "samadex-ugc-video.webm"; link.click();
-      URL.revokeObjectURL(url); setNotice("Your browser-rendered video is ready.");
-    };
-    recorder.start();
-    const start = performance.now();
-    const duration = Math.max(total, 3) * 1000;
-    function frame(now: number) {
-      const elapsed = now - start;
-      const index = Math.min(scenes.length - 1, Math.floor((elapsed / duration) * scenes.length));
-      const scene = scenes[index] ?? scenes[0];
-      const progress = Math.min(1, (elapsed % (duration / scenes.length)) / (duration / scenes.length));
-      const gradient = ctx!.createLinearGradient(0, 0, 1080, 1920);
-      gradient.addColorStop(0, "#171321"); gradient.addColorStop(1, "#39243e");
-      ctx!.fillStyle = gradient; ctx!.fillRect(0, 0, 1080, 1920);
-      ctx!.fillStyle = "#e8b8c9"; ctx!.font = "600 34px Arial"; ctx!.fillText(brandName.toUpperCase(), 90, 150);
-      if (image) {
-        const img = new Image(); img.src = image;
-        try { const scale = Math.min(760 / img.width, 760 / img.height); ctx!.drawImage(img, 540 - img.width * scale / 2, 510 - img.height * scale / 2, img.width * scale, img.height * scale); } catch {}
-      } else {
-        ctx!.fillStyle = "rgba(255,255,255,.08)"; ctx!.beginPath(); ctx!.roundRect(150, 360, 780, 850, 42); ctx!.fill();
-        ctx!.fillStyle = "#d9c8d7"; ctx!.font = "32px Arial"; ctx!.textAlign = "center"; ctx!.fillText("YOUR PRODUCT IMAGE", 540, 790);
-      }
-      ctx!.textAlign = "center"; ctx!.fillStyle = "#fff"; ctx!.font = "bold 66px Arial";
-      ctx!.fillText(productName.slice(0, 28), 540, 1370);
-      ctx!.font = "42px Arial"; ctx!.fillStyle = "#f1dce7";
-      const words = scene.caption.split(" "); let line = ""; let y = 1470;
-      for (const word of words) { const test = line + word + " "; if (ctx!.measureText(test).width > 850) { ctx!.fillText(line, 540, y); line = word + " "; y += 58; } else line = test; }
-      ctx!.fillText(line, 540, y);
-      ctx!.fillStyle = "#e8b8c9"; ctx!.fillRect(90, 1780, 900 * (elapsed / duration), 7);
-      if (elapsed < duration) requestAnimationFrame(frame); else recorder.stop();
-    }
-    requestAnimationFrame(frame);
-    setNotice("Rendering your video in this browser…");
-  }
-  return (
-    <main className="app-shell">
-      <aside className="sidebar">
-        <div className="brand-mark"><span className="brand-icon"><Aperture size={19}/></span><span>SAMADEX<small>CREATIVE STUDIO</small></span></div>
-        <div className="side-label">WORKSPACE</div>
-        <div className="nav-item selected"><Clapperboard size={17}/> UGC Studio <span className="nav-dot"/></div>
-        <div className="nav-item muted"><Sparkles size={17}/> Script workshop <em>Soon</em></div>
-        <div className="nav-item muted"><WandSparkles size={17}/> AI video tools <em>Roadmap</em></div>
-        <div className="sidebar-bottom"><div className="avatar">S</div><div><b>Samadex Studio</b><small>Free workspace</small></div></div>
-      </aside>
-      <section className="main-area">
-        <header className="topbar"><div><span className="eyebrow">CREATIVE WORKSPACE</span><h1>UGC Studio</h1></div><div className="top-actions"><span className="status"><i/> All changes saved locally</span><button className="export-btn" onClick={exportVideo}><Download size={16}/> Export video <ArrowUpRight size={15}/></button></div></header>
-        <div className="content-grid">
-          <section className="editor-column">
-            <div className="section-heading"><div><span className="eyebrow">01 / YOUR CREATIVE</span><h2>Build your product story.</h2><p>Shape a short-form video that feels like your brand.</p></div><span className="duration-pill">{total}s total</span></div>
-            <div className="panel product-panel">
-              <div className="panel-title"><div><span className="step-number">01</span><b>Product details</b></div><span className="subtle">START WITH THE BASICS</span></div>
-              <div className="field-row"><label>Product / campaign name<input value={productName} onChange={e=>setProductName(e.target.value)} /></label><label>Brand name<input value={brandName} onChange={e=>setBrandName(e.target.value)} /></label></div>
-              <label className="full-field">Creative direction<select value={tone} onChange={e=>setTone(e.target.value)}><option>Lifestyle</option><option>Minimal luxury</option><option>Playful & bold</option><option>Beauty editorial</option><option>Honest review</option></select></label>
-            </div>
-            <div className="panel upload-panel">
-              <div className="panel-title"><div><span className="step-number">02</span><b>Product imagery</b></div><span className="subtle">YOUR VISUAL ASSET</span></div>
-              <input ref={fileRef} type="file" accept="image/*" hidden onChange={e=>upload(e.target.files?.[0])}/>
-              <button className="upload-zone" onClick={()=>fileRef.current?.click()} onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();upload(e.dataTransfer.files[0]);}}>
-                {image ? <img src={image} alt="Uploaded product"/> : <><span className="upload-icon"><ImagePlus size={22}/></span><b>Drop your product image here</b><span>or browse files · PNG, JPG, WEBP</span></>}
-              </button>
-            </div>
-            <div className="panel scenes-panel">
-              <div className="panel-title"><div><span className="step-number">03</span><b>Story scenes</b></div><button className="text-action" onClick={addScene}><Plus size={15}/> Add scene</button></div>
-              <div className="scene-list">{scenes.map((scene,index)=><div className="scene-row" key={scene.id}><button className={active===index?"scene-index active":"scene-index"} onClick={()=>setActive(index)}>{String(index+1).padStart(2,"0")}</button><div className="scene-fields"><input value={scene.title} onChange={e=>updateScene(scene.id,"title",e.target.value)} aria-label="Scene title"/><input value={scene.caption} onChange={e=>updateScene(scene.id,"caption",e.target.value)} aria-label="Scene caption"/></div><span className="scene-time">{scene.duration}s</span><button className="remove-scene" aria-label="Remove scene" onClick={()=>setScenes(items=>items.filter(x=>x.id!==scene.id))}><X size={15}/></button></div>)}</div>
-            </div>
-            {notice && <p className="notice"><Check size={15}/>{notice}</p>}
-          </section>
-          <aside className="preview-column">
-            <div className="preview-head"><div><span className="eyebrow">LIVE PREVIEW</span><h3>Your video canvas</h3></div><span className="preview-tag"><i/> PREVIEW</span></div>
-            <div className="phone-frame"><div className="phone-screen"><div className="preview-brand">{brandName || "YOUR BRAND"}</div><div className="preview-visual">{image ? <img src={image} alt="Product preview"/> : <div className="image-placeholder"><ImagePlus size={26}/><span>Product image</span></div>}</div><div className="preview-copy"><span>{scenes[active]?.title ?? "Your story"}</span><h2>{productName}</h2><p>{scenes[active]?.caption}</p></div><div className="preview-progress"><i style={{width: ((active+1)/Math.max(scenes.length,1)*100)+"%"}}/></div></div></div>
-            <div className="preview-controls"><button onClick={()=>setActive(v=>(v+scenes.length-1)%Math.max(scenes.length,1))}><ArrowDown className="rotate" size={15}/> Previous</button><button className="play-btn" onClick={()=>setPlaying(!playing)}><Play size={14} fill="currentColor"/>{playing?"Pause":"Preview scene"}</button><button onClick={()=>setActive(v=>(v+1)%Math.max(scenes.length,1))}>Next <ArrowDown className="flip" size={15}/></button></div>
-            <div className="tip-card"><Sparkles size={17}/><div><b>A note on exports</b><p>This first version renders animated product-story slides in your browser and exports WebM. It does not yet generate photorealistic AI footage.</p></div></div>
-            <div className="mini-info"><span>FORMAT <b>9:16 VERTICAL</b></span><span>STYLE <b>{tone.toUpperCase()}</b></span></div>
-          </aside>
-        </div>
-        <footer>© 2026 SAMADEX CREATIVE STUDIO <span>MADE FOR THE NEXT GOOD STORY <ArrowUpRight size={12}/></span></footer>
-      </section>
-    </main>
-  );
-}
+import {useMemo,useRef,useState,useEffect} from "react";
+import {Aperture,Clapperboard,WandSparkles,Film,Palette,Download,ImagePlus,Plus,Play,ArrowUpRight,Trash2,ArrowUp,ArrowDown,Copy,Check,Sparkles,RotateCcw} from "lucide-react";
+type Scene={id:number;title:string;caption:string;duration:number};
+const initial:Scene[]=[{id:1,title:"The Hook",caption:"Your everyday routine deserves a little upgrade.",duration:3},{id:2,title:"Meet the product",caption:"Thoughtfully designed. Effortlessly simple.",duration:4},{id:3,title:"The benefit",caption:"Small details. A noticeably better experience.",duration:4},{id:4,title:"The CTA",caption:"Meet your new favourite. Shop now.",duration:3}];
+type Tab="studio"|"script"|"timeline"|"brand";
+export default function Home(){
+const [tab,setTab]=useState<Tab>("studio"),[product,setProduct]=useState("The Everyday Essential"),[brand,setBrand]=useState("YOUR BRAND"),[tone,setTone]=useState("Lifestyle"),[scenes,setScenes]=useState(initial),[active,setActive]=useState(0),[image,setImage]=useState<string|null>(null),[playing,setPlaying]=useState(false),[notice,setNotice]=useState(""),[bg,setBg]=useState("#392b40"),[accent,setAccent]=useState("#e8b8c9");
+const fileRef=useRef<HTMLInputElement>(null),total=useMemo(()=>scenes.reduce((n,s)=>n+s.duration,0),[scenes]),scene=scenes[active]??scenes[0];
+useEffect(()=>{if(!playing||!scenes.length)return;const timer=window.setTimeout(()=>{if(active>=scenes.length-1){setActive(0);setPlaying(false)}else setActive(n=>n+1)},(scene?.duration??3)*1000);return()=>window.clearTimeout(timer)},[playing,active,scenes,scene]);
+function update(id:number,patch:Partial<Scene>){setScenes(a=>a.map(s=>s.id===id?{...s,...patch}:s))}
+function add(){setScenes(a=>[...a,{id:Date.now(),title:"New scene",caption:"Add your message here.",duration:3}]);setActive(scenes.length)}
+function upload(f?:File){if(!f)return;if(!f.type.startsWith("image/")){setNotice("Please choose a valid image file.");return}const r=new FileReader();r.onload=()=>{setImage(String(r.result));setNotice("Product image added.")};r.readAsDataURL(f)}
+function move(i:number,d:number){const j=i+d;if(j<0||j>=scenes.length)return;setScenes(a=>{const b=[...a];[b[i],b[j]]=[b[j],b[i]];return b});setActive(j)}
+function buildScript(){setScenes([{id:Date.now(),title:"The hook",caption:"Your everyday routine deserves a little upgrade.",duration:3},{id:Date.now()+1,title:"Meet the product",caption:"Take a closer look at "+product+". Thoughtful details, made for everyday life.",duration:4},{id:Date.now()+2,title:"The benefit",caption:"Designed to make the little moments feel better.",duration:4},{id:Date.now()+3,title:"Your next step",caption:"Ready to make it part of your routine? Discover it today.",duration:3}]);setActive(0);setTab("timeline");setNotice("Starter script created. Personalize every claim before publishing.")}
+function exportVideo(){if(!scenes.length)return;if(typeof MediaRecorder==="undefined"){setNotice("Video export requires a recent Chrome or Edge browser.");return}const canvas=document.createElement("canvas");canvas.width=1080;canvas.height=1920;const ctx=canvas.getContext("2d");if(!ctx)return;const img=new Image();const ready=image?new Promise<void>(resolve=>{img.onload=()=>resolve();img.onerror=()=>resolve();img.src=image}):Promise.resolve();setNotice("Rendering your video in this browser…");ready.then(()=>{const stream=canvas.captureStream(30),mime=MediaRecorder.isTypeSupported("video/webm;codecs=vp9")?"video/webm;codecs=vp9":"video/webm",rec=new MediaRecorder(stream,{mimeType:mime}),chunks:BlobPart[]=[];rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};rec.onstop=()=>{const url=URL.createObjectURL(new Blob(chunks,{type:mime})),a=document.createElement("a");a.href=url;a.download="samadex-ugc-story.webm";a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);setNotice("Your browser-rendered WebM is ready.")};const starts:number[]=[];let sum=0;scenes.forEach(s=>{starts.push(sum);sum+=s.duration*1000});rec.start();const start=performance.now(),duration=Math.max(sum,1000);function frame(now:number){const elapsed=Math.min(now-start,duration);let index=starts.findIndex((v,i)=>elapsed<v+scenes[i].duration*1000);if(index<0)index=scenes.length-1;const s=scenes[index];const grad=ctx!.createLinearGradient(0,0,1080,1920);grad.addColorStop(0,bg);grad.addColorStop(1,"#201824");ctx!.fillStyle=grad;ctx!.fillRect(0,0,1080,1920);ctx!.fillStyle=accent;ctx!.font="600 34px Arial";ctx!.textAlign="left";ctx!.fillText(brand.toUpperCase().slice(0,35),90,150);if(img.complete&&img.naturalWidth){const scale=Math.min(780/img.width,780/img.height);ctx!.drawImage(img,540-img.width*scale/2,760-img.height*scale/2,img.width*scale,img.height*scale)}else{ctx!.strokeStyle="#9b829b";ctx!.strokeRect(150,400,780,720)}ctx!.textAlign="center";ctx!.fillStyle="#fff";ctx!.font="bold 66px Georgia";ctx!.fillText(product.slice(0,28),540,1370);ctx!.font="40px Arial";ctx!.fillStyle="#f1dce7";ctx!.fillText(s.caption.slice(0,44),540,1470);ctx!.fillStyle=accent;ctx!.fillRect(90,1780,900*elapsed/duration,7);if(elapsed<duration)requestAnimationFrame(frame);else rec.stop()}requestAnimationFrame(frame)})}
+return <main className="app-shell"><aside className="sidebar"><div className="brand-mark"><span className="brand-icon"><Aperture size={19}/></span><span>SAMADEX<small>CREATIVE STUDIO</small></span></div><div className="side-label">WORKSPACE</div>{([{id:"studio",label:"UGC Studio",icon:<Clapperboard size={17}/>},{id:"script",label:"Script workshop",icon:<WandSparkles size={17}/>},{id:"timeline",label:"Scene timeline",icon:<Film size={17}/>},{id:"brand",label:"Brand kit",icon:<Palette size={17}/>} ] as const).map(n=><button key={n.id} className={tab===n.id?"nav-item selected":"nav-item"} onClick={()=>setTab(n.id)}>{n.icon}{n.label}</button>)}<div className="sidebar-note"><Sparkles size={15}/>Create with intention.</div><div className="sidebar-bottom"><div className="avatar">S</div><div><b>Samadex Studio</b><small>Free workspace · Session project</small></div></div></aside><section className="main-area"><header className="topbar"><div><span className="eyebrow">SAMADEX / CREATIVE WORKSPACE</span><h1>{tab==="studio"?"UGC Studio":tab==="script"?"Script workshop":tab==="timeline"?"Scene timeline":"Brand kit"}</h1></div><div className="top-actions"><span className="status"><i/> Changes saved in this session</span><button className="export-btn" onClick={exportVideo}><Download size={15}/> Export video <ArrowUpRight size={14}/></button></div></header><div className="content-grid"><section className="editor-column">
+{tab==="studio"&&<><div className="section-heading"><div><span className="eyebrow">01 / YOUR CREATIVE</span><h2>Build your product story.</h2><p>Shape a short-form video that feels like your brand.</p></div><span className="duration-pill">{total}s total</span></div><div className="panel"><div className="panel-title"><b>Project details</b><span className="subtle">THE FOUNDATION</span></div><div className="field-row"><label>Product / campaign name<input value={product} onChange={e=>setProduct(e.target.value)}/></label><label>Brand name<input value={brand} onChange={e=>setBrand(e.target.value)}/></label></div><label className="full-field">Creative direction<select value={tone} onChange={e=>setTone(e.target.value)}>{["Lifestyle","Minimal luxury","Playful & bold","Beauty editorial","Honest review","Unboxing","How-to demo"].map(x=><option key={x}>{x}</option>)}</select></label></div><div className="panel"><div className="panel-title"><b>Product imagery</b><span className="subtle">YOUR VISUAL ASSET</span></div><input ref={fileRef} type="file" accept="image/*" hidden onChange={e=>upload(e.target.files?.[0])}/><button className="upload-zone" onClick={()=>fileRef.current?.click()} onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();upload(e.dataTransfer.files[0])}}>{image?<><img src={image} alt="Uploaded product"/><span>Click to replace image</span></>:<><ImagePlus size={24}/><b>Drop your product image here</b><span>Browse files · PNG, JPG, WEBP</span></>}</button></div><div className="panel"><div className="panel-title"><b>Story scenes</b><button className="text-action" onClick={add}><Plus size={14}/> Add scene</button></div>{scenes.map((s,i)=><div className="scene-row" key={s.id}><button className={active===i?"scene-index active":"scene-index"} onClick={()=>{setPlaying(false);setActive(i)}}>{String(i+1).padStart(2,"0")}</button><div className="scene-fields"><input aria-label="Scene title" value={s.title} onChange={e=>update(s.id,{title:e.target.value})}/><input aria-label="Scene caption" value={s.caption} onChange={e=>update(s.id,{caption:e.target.value})}/></div><span className="scene-time">{s.duration}s</span><button className="icon-button" aria-label="Duplicate scene" onClick={()=>setScenes(a=>[...a.slice(0,i+1),{...s,id:Date.now(),title:s.title+" copy"},...a.slice(i+1)])}><Copy size={14}/></button><button className="icon-button" aria-label="Remove scene" onClick={()=>{setScenes(a=>a.filter(x=>x.id!==s.id));setActive(0)}}><Trash2 size={14}/></button></div>)}</div></>}
+{tab==="script"&&<><div className="section-heading"><div><span className="eyebrow">02 / STORY DEVELOPMENT</span><h2>Find your angle.</h2><p>Build an editable starting point for your product story.</p></div></div><div className="panel"><b>Creative direction</b><label className="full-field">Video style<select value={tone} onChange={e=>setTone(e.target.value)}>{["Lifestyle","Minimal luxury","Playful & bold","Beauty editorial","Honest review","Unboxing","How-to demo"].map(x=><option key={x}>{x}</option>)}</select></label><label className="full-field">Product name<input value={product} onChange={e=>setProduct(e.target.value)}/></label><div className="script-note"><Sparkles size={17}/><p>Builds editable template copy for a hook, product introduction, benefit and call to action. This is a local template assistant, not a connected AI model.</p></div><button className="primary-wide" onClick={buildScript}><WandSparkles size={15}/> Build starter script</button></div><div className="panel"><b>Creative checklist</b><ul className="tips-list"><li>Lead with one specific reason to keep watching.</li><li>Show the product clearly and early.</li><li>Use claims you can genuinely support.</li><li>Finish with one clear next step.</li></ul></div></>}
+{tab==="timeline"&&<><div className="section-heading"><div><span className="eyebrow">03 / EDIT & ARRANGE</span><h2>Shape the sequence.</h2><p>Reorder shots, edit captions and adjust scene timing.</p></div><span className="duration-pill">{total}s total</span></div><div className="panel"><div className="panel-title"><b>Your scenes</b><button className="text-action" onClick={add}><Plus size={14}/> Add scene</button></div>{scenes.map((s,i)=><div className="timeline-card" key={s.id}><div className="timeline-card-top">SCENE {String(i+1).padStart(2,"0")} <span>{s.duration}s</span></div><input value={s.title} onChange={e=>update(s.id,{title:e.target.value})}/><textarea value={s.caption} onChange={e=>update(s.id,{caption:e.target.value})}/><label className="full-field">Duration in seconds<input type="number" min="1" max="15" value={s.duration} onChange={e=>update(s.id,{duration:Math.max(1,Math.min(15,Number(e.target.value)||1))})}/></label><div className="timeline-actions"><button className="icon-button" disabled={!i} onClick={()=>move(i,-1)}><ArrowUp size={14}/></button><button className="icon-button" disabled={i===scenes.length-1} onClick={()=>move(i,1)}><ArrowDown size={14}/></button><button className="icon-button" onClick={()=>setScenes(a=>a.filter(x=>x.id!==s.id))}><Trash2 size={14}/></button></div></div>)}</div></>}
+{tab==="brand"&&<><div className="section-heading"><div><span className="eyebrow">04 / BRAND IDENTITY</span><h2>Make it unmistakably yours.</h2><p>Set the visual identity used in your preview and export.</p></div></div><div className="panel"><b>Brand colors</b><div className="color-fields"><label>Background<input type="color" value={bg} onChange={e=>setBg(e.target.value)}/></label><label>Accent<input type="color" value={accent} onChange={e=>setAccent(e.target.value)}/></label></div><div className="brand-sample" style={{background:bg,color:accent}}><span>{brand}</span><h2>{product}</h2><small>Thoughtfully made for everyday moments.</small></div><button className="secondary-wide" onClick={()=>{setBg("#392b40");setAccent("#e8b8c9")}}><RotateCcw size={14}/> Reset palette</button></div></>}
+{notice&&<p className="notice"><Check size={14}/>{notice}</p>}</section><aside className="preview-column"><div className="preview-head"><div><span className="eyebrow">LIVE PREVIEW</span><h3>Your video canvas</h3></div><span className="preview-tag"><i/> LIVE</span></div><div className="phone-frame"><div className="phone-screen" style={{background:"linear-gradient(145deg,"+bg+",#201824)"}}><div className="preview-brand" style={{color:accent}}>{brand}</div><div className="preview-visual">{image?<img src={image} alt="Product preview"/>:<div className="image-placeholder"><ImagePlus size={25}/><span>Product image</span></div>}</div><div className="preview-copy"><span style={{color:accent}}>{scene?.title}</span><h2>{product}</h2><p>{scene?.caption}</p></div><div className="preview-progress"><i style={{width:((active+1)/Math.max(scenes.length,1)*100)+"%",background:accent}}/></div></div></div><div className="preview-controls"><button onClick={()=>{setPlaying(false);setActive(v=>Math.max(0,v-1))}}>Previous</button><button className="play-btn" onClick={()=>setPlaying(v=>!v)}><Play size={13}/>{playing?"Pause":"Play story"}</button><button onClick={()=>{setPlaying(false);setActive(v=>Math.min(scenes.length-1,v+1))}}>Next</button></div><div className="scene-strip">{scenes.map((s,i)=><button key={s.id} className={active===i?"scene-chip active":"scene-chip"} onClick={()=>{setPlaying(false);setActive(i)}}>{i+1} · {s.title}</button>)}</div><div className="tip-card"><Sparkles size={16}/><div><b>Export clarity</b><p>Browser-rendered 9:16 WebM with your product image and editable copy. AI-generated footage and audio are not connected.</p></div></div><div className="mini-info">FORMAT <b>9:16 VERTICAL</b> · STYLE <b>{tone.toUpperCase()}</b></div></aside></div><footer>© 2026 SAMADEX CREATIVE STUDIO <span>MAKE SOMETHING WORTH WATCHING <ArrowUpRight size={12}/></span></footer></section></main>}
